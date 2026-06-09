@@ -1,0 +1,320 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameSession.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">backend</a> &gt; <a href="index.source.html" class="el_package">backend.domain</a> &gt; <span class="el_source">GameSession.java</span></div><h1>GameSession.java</h1><pre class="source lang-java linenums">package backend.domain;
+
+import lombok.Getter;
+
+import java.util.ArrayList;
+import java.util.List;
+
+@Getter
+public class GameSession {
+
+<span class="fc" id="L11">    public enum Status { IN_PROGRESS, PENDING_TARGET, PENDING_SECOND_CHANCE_TRANSFER, FINISHED }</span>
+
+    private final Long gameId;
+    private final List&lt;PlayerSession&gt; players;
+    private final Deck deck;
+
+    private int currentRound;
+    private int firstPlayerIndex;
+    private int activePlayerIndex;
+    private Status status;
+    private String message;
+    private final int[] cumulativeScores;
+
+    private Card.CardType pendingSpecial;
+    private Card pendingTransferCard;
+    private Card lastDrawnCard;
+
+<span class="fc" id="L28">    public GameSession(Long gameId, List&lt;String&gt; playerNames) {</span>
+<span class="fc bfc" id="L29" title="All 4 branches covered.">        if (playerNames == null || playerNames.size() &lt; 4)</span>
+<span class="fc" id="L30">            throw new IllegalArgumentException(&quot;At least 4 players are required&quot;);</span>
+
+<span class="fc" id="L32">        this.gameId = gameId;</span>
+<span class="fc" id="L33">        this.players = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L34" title="All 2 branches covered.">        for (String name : playerNames) this.players.add(new PlayerSession(name));</span>
+
+<span class="fc" id="L36">        this.deck = new Deck();</span>
+<span class="fc" id="L37">        this.cumulativeScores = new int[playerNames.size()];</span>
+<span class="fc" id="L38">        this.currentRound = 1;</span>
+<span class="fc" id="L39">        this.firstPlayerIndex = 0;</span>
+<span class="fc" id="L40">        this.activePlayerIndex = 0;</span>
+<span class="fc" id="L41">        this.status = Status.IN_PROGRESS;</span>
+
+<span class="fc" id="L43">        dealFirstCards();</span>
+<span class="fc" id="L44">        this.message = &quot;Round 1 started. &quot; + activeName() + &quot;'s turn.&quot;;</span>
+<span class="fc" id="L45">    }</span>
+
+    // ── Initial deal ──────────────────────────────────────────────────────────
+
+    private void dealFirstCards() {
+<span class="fc bfc" id="L50" title="All 2 branches covered.">        for (PlayerSession player : players) {</span>
+<span class="pc bpc" id="L51" title="1 of 2 branches missed.">            if (deck.isEmpty()) deck.reset();</span>
+<span class="fc" id="L52">            Card card = deck.drawCard();</span>
+
+<span class="fc bfc" id="L54" title="All 2 branches covered.">            if (card.isTargetable()) {</span>
+<span class="fc bfc" id="L55" title="All 2 branches covered.">                if (card.getType() == Card.CardType.FREEZE) {</span>
+<span class="fc" id="L56">                    player.setStood(true);</span>
+<span class="pc bpc" id="L57" title="1 of 2 branches missed.">                } else if (card.getType() == Card.CardType.FLIP_THREE) {</span>
+<span class="fc" id="L58">                    drawFlipThreeCards(player);</span>
+                }
+<span class="fc bfc" id="L60" title="All 2 branches covered.">            } else if (card.isSpecial()) {</span>
+<span class="fc" id="L61">                player.applyKeepableCard(card);</span>
+            } else {
+<span class="fc" id="L63">                player.addNumericCard(card);</span>
+            }
+<span class="fc" id="L65">        }</span>
+<span class="fc" id="L66">    }</span>
+
+    // ── Actions ──────────────────────────────────────────────────────────────
+
+    /**
+     * Active player draws ONE card, then turn passes to next player automatically.
+     */
+    public Card hit() {
+<span class="fc" id="L74">        assertInProgress();</span>
+<span class="fc" id="L75">        PlayerSession active = getActivePlayer();</span>
+<span class="pc bpc" id="L76" title="1 of 2 branches missed.">        if (!active.isActive()) throw new IllegalStateException(&quot;Player is not active&quot;);</span>
+
+<span class="pc bpc" id="L78" title="1 of 2 branches missed.">        if (deck.isEmpty()) deck.reset();</span>
+<span class="fc" id="L79">        Card card = deck.drawCard();</span>
+
+<span class="fc" id="L81">        lastDrawnCard = card;</span>
+
+        // Targetable cards: player chooses who receives the effect
+<span class="pc bpc" id="L84" title="1 of 2 branches missed.">        if (card.isTargetable()) {</span>
+<span class="nc" id="L85">            pendingSpecial = card.getType();</span>
+<span class="nc" id="L86">            status = Status.PENDING_TARGET;</span>
+<span class="nc bnc" id="L87" title="All 2 branches missed.">            String cardName = card.getType() == Card.CardType.FREEZE ? &quot;FREEZE ❄&quot; : &quot;FLIP THREE 🔄&quot;;</span>
+<span class="nc" id="L88">            message = active.getName() + &quot; drew &quot; + cardName + &quot;! Choose a target player.&quot;;</span>
+<span class="nc" id="L89">            return card;</span>
+        }
+
+        // Keepable specials: apply to self, then advance
+<span class="pc bpc" id="L93" title="1 of 2 branches missed.">        if (card.isSpecial()) {</span>
+<span class="nc" id="L94">            boolean kept = active.applyKeepableCard(card);</span>
+<span class="nc bnc" id="L95" title="All 4 branches missed.">            if (!kept &amp;&amp; card.getType() == Card.CardType.SECOND_CHANCE) {</span>
+<span class="nc" id="L96">                pendingTransferCard = card;</span>
+<span class="nc" id="L97">                status = Status.PENDING_SECOND_CHANCE_TRANSFER;</span>
+<span class="nc" id="L98">                message = active.getName() + &quot; already has Second Chance! Choose a player to give it to.&quot;;</span>
+<span class="nc" id="L99">                return card;</span>
+            }
+<span class="nc" id="L101">            message = active.getName() + &quot; received &quot; + card.getDisplayName() + &quot;!&quot;;</span>
+            // Special card received — still advance to next player
+<span class="nc" id="L103">            advanceToNextActivePlayer();</span>
+<span class="nc" id="L104">            checkRoundEnd();</span>
+<span class="nc" id="L105">            return card;</span>
+        }
+
+        // Numeric card — resolve then ALWAYS advance to next player
+<span class="fc" id="L109">        return resolveNumericCard(card, active);</span>
+    }
+
+    public void stand() {
+<span class="fc" id="L113">        assertInProgress();</span>
+<span class="fc" id="L114">        PlayerSession active = getActivePlayer();</span>
+<span class="pc bpc" id="L115" title="1 of 2 branches missed.">        if (!active.isActive()) throw new IllegalStateException(&quot;Player is not active&quot;);</span>
+
+<span class="fc" id="L117">        active.setStood(true);</span>
+<span class="fc" id="L118">        int score = active.getRoundScore();</span>
+<span class="fc" id="L119">        message = active.getName() + &quot; stood with &quot; + score + &quot; pts.&quot;;</span>
+<span class="fc" id="L120">        advanceToNextActivePlayer();</span>
+<span class="fc" id="L121">        checkRoundEnd();</span>
+<span class="fc" id="L122">    }</span>
+
+    /**
+     * Apply FREEZE or FLIP_THREE to the chosen target, then advance turn.
+     */
+    public void applyToTarget(int targetIndex) {
+<span class="pc bpc" id="L128" title="1 of 2 branches missed.">        if (status != Status.PENDING_TARGET)</span>
+<span class="fc" id="L129">            throw new IllegalStateException(&quot;No targetable card pending&quot;);</span>
+<span class="nc" id="L130">        validateTargetIndex(targetIndex);</span>
+
+<span class="nc" id="L132">        PlayerSession target = players.get(targetIndex);</span>
+<span class="nc bnc" id="L133" title="All 2 branches missed.">        if (!target.isActive())</span>
+<span class="nc" id="L134">            throw new IllegalArgumentException(&quot;Target player is not active&quot;);</span>
+
+<span class="nc" id="L136">        String casterName = getActivePlayer().getName();</span>
+<span class="nc" id="L137">        String targetName = target.getName();</span>
+
+<span class="nc bnc" id="L139" title="All 3 branches missed.">        switch (pendingSpecial) {</span>
+            case FREEZE -&gt; {
+<span class="nc" id="L141">                target.setStood(true);</span>
+<span class="nc" id="L142">                message = casterName + &quot; froze &quot; + targetName + &quot;! They are now inactive.&quot;;</span>
+<span class="nc" id="L143">            }</span>
+            case FLIP_THREE -&gt; {
+<span class="nc" id="L145">                StringBuilder sb = new StringBuilder(casterName + &quot; sent FLIP THREE to &quot; + targetName + &quot;!&quot;);</span>
+<span class="nc" id="L146">                drawFlipThreeCardsWithLog(target, sb);</span>
+<span class="nc" id="L147">                message = sb.toString();</span>
+            }
+        }
+
+<span class="nc" id="L151">        pendingSpecial = null;</span>
+<span class="nc" id="L152">        status = Status.IN_PROGRESS;</span>
+
+        // After resolving the special card, advance to next player
+<span class="nc" id="L155">        advanceToNextActivePlayer();</span>
+<span class="nc" id="L156">        checkRoundEnd();</span>
+<span class="nc" id="L157">    }</span>
+
+    /**
+     * Transfer a second Second Chance card to another active player, then advance turn.
+     */
+    public void transferSecondChance(int targetIndex) {
+<span class="pc bpc" id="L163" title="1 of 2 branches missed.">        if (status != Status.PENDING_SECOND_CHANCE_TRANSFER)</span>
+<span class="fc" id="L164">            throw new IllegalStateException(&quot;No Second Chance transfer pending&quot;);</span>
+<span class="nc" id="L165">        validateTargetIndex(targetIndex);</span>
+<span class="nc bnc" id="L166" title="All 2 branches missed.">        if (targetIndex == activePlayerIndex)</span>
+<span class="nc" id="L167">            throw new IllegalArgumentException(&quot;Cannot transfer to yourself&quot;);</span>
+
+<span class="nc" id="L169">        PlayerSession target = players.get(targetIndex);</span>
+<span class="nc bnc" id="L170" title="All 2 branches missed.">        if (!target.isActive())</span>
+<span class="nc" id="L171">            throw new IllegalArgumentException(&quot;Target is not active&quot;);</span>
+
+<span class="nc" id="L173">        boolean kept = target.applyKeepableCard(pendingTransferCard);</span>
+<span class="nc bnc" id="L174" title="All 2 branches missed.">        if (!kept) {</span>
+<span class="nc" id="L175">            message = &quot;Second Chance discarded — no eligible player.&quot;;</span>
+        } else {
+<span class="nc" id="L177">            message = getActivePlayer().getName() + &quot; gave Second Chance to &quot; + target.getName() + &quot;!&quot;;</span>
+        }
+
+<span class="nc" id="L180">        pendingTransferCard = null;</span>
+<span class="nc" id="L181">        status = Status.IN_PROGRESS;</span>
+
+<span class="nc" id="L183">        advanceToNextActivePlayer();</span>
+<span class="nc" id="L184">        checkRoundEnd();</span>
+<span class="nc" id="L185">    }</span>
+
+    // ── Internal helpers ──────────────────────────────────────────────────────
+
+    private Card resolveNumericCard(Card card, PlayerSession active) {
+<span class="fc" id="L190">        boolean busted = active.addNumericCard(card);</span>
+
+<span class="pc bpc" id="L192" title="1 of 2 branches missed.">        if (busted) {</span>
+<span class="nc" id="L193">            message = active.getName() + &quot; drew duplicate &quot; + card.getValue() + &quot; — BUSTED!&quot;;</span>
+<span class="pc bpc" id="L194" title="1 of 2 branches missed.">        } else if (active.hasFlip7()) {</span>
+<span class="nc" id="L195">            active.setStood(true);</span>
+<span class="nc" id="L196">            message = active.getName() + &quot; got FLIP 7! +15 bonus. Auto-standing.&quot;;</span>
+        } else {
+<span class="fc" id="L198">            message = active.getName() + &quot; drew &quot; + card.getValue() + &quot;.&quot;;</span>
+        }
+
+        // ALWAYS advance to next player after drawing a card
+<span class="fc" id="L202">        advanceToNextActivePlayer();</span>
+<span class="fc" id="L203">        checkRoundEnd();</span>
+<span class="fc" id="L204">        return card;</span>
+    }
+
+    private void drawFlipThreeCards(PlayerSession target) {
+<span class="fc bfc" id="L208" title="All 2 branches covered.">        for (int i = 0; i &lt; 3; i++) {</span>
+<span class="pc bpc" id="L209" title="1 of 2 branches missed.">            if (deck.isEmpty()) deck.reset();</span>
+<span class="fc" id="L210">            Card next = deck.drawCard();</span>
+<span class="pc bpc" id="L211" title="1 of 2 branches missed.">            if (next.isTargetable()) {</span>
+<span class="nc bnc" id="L212" title="All 2 branches missed.">                if (next.getType() == Card.CardType.FREEZE) { target.setStood(true); break; }</span>
+<span class="pc bpc" id="L213" title="1 of 2 branches missed.">            } else if (next.isSpecial()) {</span>
+<span class="nc" id="L214">                target.applyKeepableCard(next);</span>
+            } else {
+<span class="fc" id="L216">                boolean busted = target.addNumericCard(next);</span>
+<span class="pc bpc" id="L217" title="1 of 2 branches missed.">                if (busted) break;</span>
+<span class="pc bpc" id="L218" title="1 of 2 branches missed.">                if (target.hasFlip7()) { target.setStood(true); break; }</span>
+            }
+        }
+<span class="fc" id="L221">    }</span>
+
+    private void drawFlipThreeCardsWithLog(PlayerSession target, StringBuilder sb) {
+<span class="nc bnc" id="L224" title="All 2 branches missed.">        for (int i = 0; i &lt; 3; i++) {</span>
+<span class="nc bnc" id="L225" title="All 2 branches missed.">            if (deck.isEmpty()) deck.reset();</span>
+<span class="nc" id="L226">            Card next = deck.drawCard();</span>
+<span class="nc bnc" id="L227" title="All 2 branches missed.">            if (next.isTargetable()) {</span>
+<span class="nc bnc" id="L228" title="All 2 branches missed.">                if (next.getType() == Card.CardType.FREEZE) {</span>
+<span class="nc" id="L229">                    target.setStood(true);</span>
+<span class="nc" id="L230">                    sb.append(&quot; | Got FREEZE — frozen!&quot;);</span>
+<span class="nc" id="L231">                    break;</span>
+                }
+<span class="nc bnc" id="L233" title="All 2 branches missed.">            } else if (next.isSpecial()) {</span>
+<span class="nc" id="L234">                target.applyKeepableCard(next);</span>
+<span class="nc" id="L235">                sb.append(&quot; | Got &quot;).append(next.getDisplayName()).append(&quot;.&quot;);</span>
+            } else {
+<span class="nc" id="L237">                boolean busted = target.addNumericCard(next);</span>
+<span class="nc" id="L238">                sb.append(&quot; Drew &quot;).append(next.getValue()).append(&quot;.&quot;);</span>
+<span class="nc bnc" id="L239" title="All 2 branches missed.">                if (busted) { sb.append(&quot; BUSTED!&quot;); break; }</span>
+<span class="nc bnc" id="L240" title="All 2 branches missed.">                if (target.hasFlip7()) { target.setStood(true); sb.append(&quot; FLIP7!&quot;); break; }</span>
+            }
+        }
+<span class="nc" id="L243">    }</span>
+
+    private void advanceToNextActivePlayer() {
+<span class="fc" id="L246">        int size = players.size();</span>
+<span class="fc" id="L247">        int next = (activePlayerIndex + 1) % size;</span>
+<span class="fc bfc" id="L248" title="All 2 branches covered.">        for (int i = 0; i &lt; size; i++) {</span>
+<span class="fc bfc" id="L249" title="All 2 branches covered.">            if (players.get(next).isActive()) {</span>
+<span class="fc" id="L250">                activePlayerIndex = next;</span>
+<span class="fc" id="L251">                return;</span>
+            }
+<span class="fc" id="L253">            next = (next + 1) % size;</span>
+        }
+        // No active players left — checkRoundEnd will handle it
+<span class="fc" id="L256">    }</span>
+
+    private void checkRoundEnd() {
+<span class="fc" id="L259">        boolean allDone = players.stream().noneMatch(PlayerSession::isActive);</span>
+<span class="fc bfc" id="L260" title="All 2 branches covered.">        if (!allDone) return;</span>
+
+<span class="fc bfc" id="L262" title="All 2 branches covered.">        for (int i = 0; i &lt; players.size(); i++)</span>
+<span class="fc" id="L263">            cumulativeScores[i] += players.get(i).getRoundScore();</span>
+
+<span class="fc" id="L265">        boolean matchOver = false;</span>
+<span class="pc bpc" id="L266" title="1 of 4 branches missed.">        for (int s : cumulativeScores) if (s &gt;= 200) { matchOver = true; break; }</span>
+
+<span class="pc bpc" id="L268" title="1 of 2 branches missed.">        if (matchOver) {</span>
+<span class="nc" id="L269">            status = Status.FINISHED;</span>
+<span class="nc" id="L270">            int winnerIdx = 0;</span>
+<span class="nc bnc" id="L271" title="All 2 branches missed.">            for (int i = 1; i &lt; cumulativeScores.length; i++)</span>
+<span class="nc bnc" id="L272" title="All 2 branches missed.">                if (cumulativeScores[i] &gt; cumulativeScores[winnerIdx]) winnerIdx = i;</span>
+<span class="nc" id="L273">            message = &quot;GAME OVER! Winner: &quot; + players.get(winnerIdx).getName()</span>
+                    + &quot; with &quot; + cumulativeScores[winnerIdx] + &quot; points!&quot;;
+<span class="nc" id="L275">        } else {</span>
+<span class="fc" id="L276">            startNewRound();</span>
+        }
+<span class="fc" id="L278">    }</span>
+
+    private void startNewRound() {
+<span class="fc" id="L281">        currentRound++;</span>
+<span class="fc" id="L282">        firstPlayerIndex = (firstPlayerIndex + 1) % players.size();</span>
+<span class="fc" id="L283">        activePlayerIndex = firstPlayerIndex;</span>
+<span class="fc" id="L284">        players.forEach(PlayerSession::reset);</span>
+<span class="pc bpc" id="L285" title="1 of 2 branches missed.">        if (deck.isEmpty()) deck.reset();</span>
+<span class="fc" id="L286">        dealFirstCards();</span>
+<span class="fc" id="L287">        message = &quot;Round &quot; + currentRound + &quot; started. &quot; + activeName() + &quot;'s turn.&quot;;</span>
+<span class="fc" id="L288">    }</span>
+
+    private void validateTargetIndex(int idx) {
+<span class="nc bnc" id="L291" title="All 4 branches missed.">        if (idx &lt; 0 || idx &gt;= players.size())</span>
+<span class="nc" id="L292">            throw new IllegalArgumentException(&quot;Invalid player index: &quot; + idx);</span>
+<span class="nc" id="L293">    }</span>
+
+<span class="fc" id="L295">    public PlayerSession getActivePlayer() { return players.get(activePlayerIndex); }</span>
+
+    public String getWinnerName() {
+<span class="pc bpc" id="L298" title="1 of 2 branches missed.">        if (status != Status.FINISHED) return null;</span>
+<span class="nc" id="L299">        int winnerIdx = 0;</span>
+<span class="nc bnc" id="L300" title="All 2 branches missed.">        for (int i = 1; i &lt; cumulativeScores.length; i++)</span>
+<span class="nc bnc" id="L301" title="All 2 branches missed.">            if (cumulativeScores[i] &gt; cumulativeScores[winnerIdx]) winnerIdx = i;</span>
+<span class="nc" id="L302">        return players.get(winnerIdx).getName();</span>
+    }
+
+<span class="pc bpc" id="L305" title="1 of 2 branches missed.">    public boolean isFinished()       { return status == Status.FINISHED; }</span>
+<span class="pc bpc" id="L306" title="1 of 2 branches missed.">    public boolean isPendingTarget()  { return status == Status.PENDING_TARGET; }</span>
+<span class="pc bpc" id="L307" title="1 of 2 branches missed.">    public boolean isPendingTransfer(){ return status == Status.PENDING_SECOND_CHANCE_TRANSFER; }</span>
+
+<span class="fc" id="L309">    private String activeName() { return players.get(activePlayerIndex).getName(); }</span>
+
+    private void assertInProgress() {
+<span class="pc bpc" id="L312" title="1 of 2 branches missed.">        if (status == Status.FINISHED)</span>
+<span class="nc" id="L313">            throw new IllegalStateException(&quot;Game is already finished&quot;);</span>
+<span class="pc bpc" id="L314" title="1 of 2 branches missed.">        if (status == Status.PENDING_TARGET)</span>
+<span class="nc" id="L315">            throw new IllegalStateException(&quot;Choose a target player first&quot;);</span>
+<span class="pc bpc" id="L316" title="1 of 2 branches missed.">        if (status == Status.PENDING_SECOND_CHANCE_TRANSFER)</span>
+<span class="nc" id="L317">            throw new IllegalStateException(&quot;Transfer Second Chance first&quot;);</span>
+<span class="fc" id="L318">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

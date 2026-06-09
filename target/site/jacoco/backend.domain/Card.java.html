@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Card.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">backend</a> &gt; <a href="index.source.html" class="el_package">backend.domain</a> &gt; <span class="el_source">Card.java</span></div><h1>Card.java</h1><pre class="source lang-java linenums">package backend.domain;
+
+import lombok.Getter;
+
+@Getter
+public class Card {
+
+<span class="fc" id="L8">    public enum CardType {</span>
+<span class="fc" id="L9">        NUMERIC,</span>
+<span class="fc" id="L10">        FREEZE,        // Congela a otro jugador activo (lo pone inactivo)</span>
+<span class="fc" id="L11">        FLIP_THREE,    // El objetivo roba 3 cartas</span>
+<span class="fc" id="L12">        SECOND_CHANCE, // Defensiva: evita un bust</span>
+<span class="fc" id="L13">        MULTIPLIER,    // x2 a la suma de cartas numéricas</span>
+<span class="fc" id="L14">        ADDER          // +8 o +10 puntos fijos</span>
+    }
+
+    private final int value;      // For NUMERIC: 0-12. For ADDER: 8 or 10. Others: 0.
+    private final CardType type;
+
+    // Numeric card
+<span class="fc" id="L21">    public Card(int value) {</span>
+<span class="fc" id="L22">        this.value = value;</span>
+<span class="fc" id="L23">        this.type = CardType.NUMERIC;</span>
+<span class="fc" id="L24">    }</span>
+
+    // Special card without value
+<span class="fc" id="L27">    public Card(CardType type) {</span>
+<span class="fc" id="L28">        this.value = 0;</span>
+<span class="fc" id="L29">        this.type = type;</span>
+<span class="fc" id="L30">    }</span>
+
+    // Adder card with value (+8 or +10)
+<span class="fc" id="L33">    public Card(CardType type, int value) {</span>
+<span class="fc" id="L34">        this.value = value;</span>
+<span class="fc" id="L35">        this.type = type;</span>
+<span class="fc" id="L36">    }</span>
+
+    public boolean isNumeric() {
+<span class="fc bfc" id="L39" title="All 2 branches covered.">        return type == CardType.NUMERIC;</span>
+    }
+
+    public boolean isSpecial() {
+<span class="fc bfc" id="L43" title="All 2 branches covered.">        return type != CardType.NUMERIC;</span>
+    }
+
+    public boolean isTargetable() {
+        // These must be assigned to a target player
+<span class="fc bfc" id="L48" title="All 4 branches covered.">        return type == CardType.FREEZE || type == CardType.FLIP_THREE;</span>
+    }
+
+    public String getDisplayName() {
+<span class="pc bpc" id="L52" title="3 of 6 branches missed.">        return switch (type) {</span>
+<span class="nc" id="L53">            case FREEZE        -&gt; &quot;❄&quot;;</span>
+<span class="nc" id="L54">            case FLIP_THREE    -&gt; &quot;F3&quot;;</span>
+<span class="fc" id="L55">            case SECOND_CHANCE -&gt; &quot;2ND&quot;;</span>
+<span class="nc" id="L56">            case MULTIPLIER    -&gt; &quot;x2&quot;;</span>
+<span class="fc" id="L57">            case ADDER         -&gt; &quot;+&quot; + value;</span>
+<span class="fc" id="L58">            default            -&gt; String.valueOf(value);</span>
+        };
+    }
+
+    @Override
+    public String toString() {
+<span class="nc" id="L64">        return &quot;Card(&quot; + getDisplayName() + &quot;)&quot;;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

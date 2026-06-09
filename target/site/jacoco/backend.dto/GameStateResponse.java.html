@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameStateResponse.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">backend</a> &gt; <a href="index.source.html" class="el_package">backend.dto</a> &gt; <span class="el_source">GameStateResponse.java</span></div><h1>GameStateResponse.java</h1><pre class="source lang-java linenums">package backend.dto;
+
+import backend.domain.Card;
+import backend.domain.GameSession;
+import backend.domain.PlayerSession;
+import lombok.Getter;
+
+import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
+@Getter
+public class GameStateResponse {
+
+    private final Long gameId;
+    private final int currentRound;
+    private final List&lt;PlayerInfo&gt; players;
+    private final int activePlayerIndex;
+    private final String activePlayerName;
+    private final List&lt;CardInfo&gt; activePlayerHand;
+    private final boolean gameOver;
+    private final boolean pendingTarget;
+    private final boolean pendingTransfer;
+    private final String pendingSpecial;
+    private final String winner;
+    private final String message;
+    private final String lastDrawnCardType;
+
+<span class="fc" id="L29">    public GameStateResponse(Long gameId, GameSession session) {</span>
+<span class="fc" id="L30">        this.gameId = gameId;</span>
+<span class="fc" id="L31">        this.currentRound = session.getCurrentRound();</span>
+<span class="fc" id="L32">        this.activePlayerIndex = session.getActivePlayerIndex();</span>
+<span class="pc bpc" id="L33" title="1 of 2 branches missed.">        this.activePlayerName = session.isFinished() ? null : session.getActivePlayer().getName();</span>
+<span class="pc bpc" id="L34" title="1 of 2 branches missed.">        this.activePlayerHand = session.isFinished() ? List.of()</span>
+<span class="fc" id="L35">                : session.getActivePlayer().getHand().stream()</span>
+<span class="fc" id="L36">                .map(CardInfo::new).collect(Collectors.toList());</span>
+<span class="fc" id="L37">        this.gameOver = session.isFinished();</span>
+<span class="fc" id="L38">        this.pendingTarget = session.isPendingTarget();</span>
+<span class="fc" id="L39">        this.pendingTransfer = session.isPendingTransfer();</span>
+<span class="pc bpc" id="L40" title="1 of 2 branches missed.">        this.pendingSpecial = session.getPendingSpecial() != null</span>
+<span class="pc" id="L41">                ? session.getPendingSpecial().name() : null;</span>
+<span class="fc" id="L42">        this.winner = session.getWinnerName();</span>
+<span class="fc" id="L43">        this.message = session.getMessage();</span>
+<span class="fc bfc" id="L44" title="All 2 branches covered.">        this.lastDrawnCardType = session.getLastDrawnCard() != null</span>
+<span class="fc" id="L45">                ? session.getLastDrawnCard().getType().name() : null;</span>
+
+<span class="fc" id="L47">        List&lt;PlayerSession&gt; ps = session.getPlayers();</span>
+<span class="fc" id="L48">        int[] cum = session.getCumulativeScores();</span>
+
+<span class="fc" id="L50">        this.players = IntStream.range(0, ps.size())</span>
+<span class="fc" id="L51">                .mapToObj(i -&gt; new PlayerInfo(</span>
+<span class="fc" id="L52">                        ps.get(i).getName(),</span>
+<span class="fc" id="L53">                        ps.get(i).getHand().stream().map(CardInfo::new).collect(Collectors.toList()),</span>
+<span class="fc" id="L54">                        ps.get(i).isStood(),</span>
+<span class="fc" id="L55">                        ps.get(i).isBusted(),</span>
+<span class="fc" id="L56">                        ps.get(i).getRoundScore(),</span>
+                        cum[i],
+<span class="fc" id="L58">                        ps.get(i).isHasSecondChance(),</span>
+<span class="fc" id="L59">                        ps.get(i).isHasMultiplier(),</span>
+<span class="fc" id="L60">                        ps.get(i).getAdderBonus()</span>
+                ))
+<span class="fc" id="L62">                .collect(Collectors.toList());</span>
+<span class="fc" id="L63">    }</span>
+
+    @Getter
+    public static class CardInfo {
+        private final int value;
+        private final String type;
+        private final String display;
+        private final boolean special;
+
+<span class="fc" id="L72">        public CardInfo(Card card) {</span>
+<span class="fc" id="L73">            this.value = card.getValue();</span>
+<span class="fc" id="L74">            this.type = card.getType().name();</span>
+<span class="fc" id="L75">            this.display = card.getDisplayName();</span>
+<span class="fc" id="L76">            this.special = card.isSpecial();</span>
+<span class="fc" id="L77">        }</span>
+    }
+
+    @Getter
+    public static class PlayerInfo {
+        private final String name;
+        private final List&lt;CardInfo&gt; hand;
+        private final boolean stood;
+        private final boolean busted;
+        private final int roundScore;
+        private final int totalScore;
+        private final boolean hasSecondChance;
+        private final boolean hasMultiplier;
+        private final int adderBonus;
+
+        public PlayerInfo(String name, List&lt;CardInfo&gt; hand, boolean stood, boolean busted,
+                          int roundScore, int totalScore, boolean hasSecondChance,
+<span class="fc" id="L94">                          boolean hasMultiplier, int adderBonus) {</span>
+<span class="fc" id="L95">            this.name = name;</span>
+<span class="fc" id="L96">            this.hand = hand;</span>
+<span class="fc" id="L97">            this.stood = stood;</span>
+<span class="fc" id="L98">            this.busted = busted;</span>
+<span class="fc" id="L99">            this.roundScore = roundScore;</span>
+<span class="fc" id="L100">            this.totalScore = totalScore;</span>
+<span class="fc" id="L101">            this.hasSecondChance = hasSecondChance;</span>
+<span class="fc" id="L102">            this.hasMultiplier = hasMultiplier;</span>
+<span class="fc" id="L103">            this.adderBonus = adderBonus;</span>
+<span class="fc" id="L104">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

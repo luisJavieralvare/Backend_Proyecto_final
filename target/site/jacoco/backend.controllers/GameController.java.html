@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">backend</a> &gt; <a href="index.source.html" class="el_package">backend.controllers</a> &gt; <span class="el_source">GameController.java</span></div><h1>GameController.java</h1><pre class="source lang-java linenums">package backend.controllers;
+
+import backend.dto.GameStateResponse;
+import backend.dto.StartGameRequest;
+import backend.services.GameService;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping(&quot;/api/games&quot;)
+@CrossOrigin(origins = &quot;*&quot;)
+public class GameController {
+
+    private final GameService gameService;
+
+<span class="fc" id="L17">    public GameController(GameService gameService) {</span>
+<span class="fc" id="L18">        this.gameService = gameService;</span>
+<span class="fc" id="L19">    }</span>
+
+    @PostMapping
+    public ResponseEntity&lt;GameStateResponse&gt; startGame(@RequestBody StartGameRequest request) {
+<span class="fc" id="L23">        return ResponseEntity.status(HttpStatus.CREATED).body(gameService.startGame(request));</span>
+    }
+
+    @GetMapping(&quot;/{gameId}&quot;)
+    public ResponseEntity&lt;GameStateResponse&gt; getState(@PathVariable Long gameId) {
+<span class="fc" id="L28">        return ResponseEntity.ok(gameService.getState(gameId));</span>
+    }
+
+    @PostMapping(&quot;/{gameId}/hit&quot;)
+    public ResponseEntity&lt;GameStateResponse&gt; hit(@PathVariable Long gameId) {
+<span class="fc" id="L33">        return ResponseEntity.ok(gameService.hit(gameId));</span>
+    }
+
+    @PostMapping(&quot;/{gameId}/stand&quot;)
+    public ResponseEntity&lt;GameStateResponse&gt; stand(@PathVariable Long gameId) {
+<span class="fc" id="L38">        return ResponseEntity.ok(gameService.stand(gameId));</span>
+    }
+
+    /** Apply FREEZE or FLIP_THREE to chosen target */
+    @PostMapping(&quot;/{gameId}/target/{playerIndex}&quot;)
+    public ResponseEntity&lt;GameStateResponse&gt; applyTarget(
+            @PathVariable Long gameId, @PathVariable int playerIndex) {
+<span class="nc" id="L45">        return ResponseEntity.ok(gameService.applyTarget(gameId, playerIndex));</span>
+    }
+
+    /** Transfer a second Second Chance card to chosen active player */
+    @PostMapping(&quot;/{gameId}/transfer/{playerIndex}&quot;)
+    public ResponseEntity&lt;GameStateResponse&gt; transferSecondChance(
+            @PathVariable Long gameId, @PathVariable int playerIndex) {
+<span class="nc" id="L52">        return ResponseEntity.ok(gameService.transferSecondChance(gameId, playerIndex));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

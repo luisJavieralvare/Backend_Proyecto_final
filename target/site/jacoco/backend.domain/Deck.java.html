@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Deck.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">backend</a> &gt; <a href="index.source.html" class="el_package">backend.domain</a> &gt; <span class="el_source">Deck.java</span></div><h1>Deck.java</h1><pre class="source lang-java linenums">package backend.domain;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+public class Deck {
+
+    private List&lt;Card&gt; cards;
+
+<span class="fc" id="L11">    public Deck() {</span>
+<span class="fc" id="L12">        this.cards = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L13">        initializeDeck();</span>
+<span class="fc" id="L14">        shuffle();</span>
+<span class="fc" id="L15">    }</span>
+
+    private void initializeDeck() {
+        // Numeric: 1x0 (bonus card), 1x1, 2x2 ... 12x12 = 79 numeric cards
+<span class="fc" id="L19">        cards.add(new Card(0));</span>
+<span class="fc bfc" id="L20" title="All 2 branches covered.">        for (int value = 1; value &lt;= 12; value++) {</span>
+<span class="fc bfc" id="L21" title="All 2 branches covered.">            for (int count = 0; count &lt; value; count++) {</span>
+<span class="fc" id="L22">                cards.add(new Card(value));</span>
+            }
+        }
+        // Special cards (based on official Flip7 deck)
+<span class="fc" id="L26">        cards.add(new Card(Card.CardType.FREEZE));</span>
+<span class="fc" id="L27">        cards.add(new Card(Card.CardType.FREEZE));</span>
+<span class="fc" id="L28">        cards.add(new Card(Card.CardType.FLIP_THREE));</span>
+<span class="fc" id="L29">        cards.add(new Card(Card.CardType.FLIP_THREE));</span>
+<span class="fc" id="L30">        cards.add(new Card(Card.CardType.SECOND_CHANCE));</span>
+<span class="fc" id="L31">        cards.add(new Card(Card.CardType.SECOND_CHANCE));</span>
+<span class="fc" id="L32">        cards.add(new Card(Card.CardType.MULTIPLIER));   // x2</span>
+<span class="fc" id="L33">        cards.add(new Card(Card.CardType.ADDER, 8));     // +8</span>
+<span class="fc" id="L34">        cards.add(new Card(Card.CardType.ADDER, 10));    // +10</span>
+<span class="fc" id="L35">    }</span>
+
+    public void shuffle() {
+<span class="fc" id="L38">        Collections.shuffle(this.cards);</span>
+<span class="fc" id="L39">    }</span>
+
+    public void reset() {
+<span class="fc" id="L42">        this.cards = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L43">        initializeDeck();</span>
+<span class="fc" id="L44">        shuffle();</span>
+<span class="fc" id="L45">    }</span>
+
+    public Card drawCard() {
+<span class="fc bfc" id="L48" title="All 2 branches covered.">        if (cards.isEmpty()) throw new IllegalStateException(&quot;Deck is empty&quot;);</span>
+<span class="fc" id="L49">        return cards.remove(cards.size() - 1);</span>
+    }
+
+<span class="fc" id="L52">    public boolean isEmpty() { return cards.isEmpty(); }</span>
+
+<span class="fc" id="L54">    public int getRemainingCards() { return cards.size(); }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

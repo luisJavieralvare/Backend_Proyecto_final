@@ -1,0 +1,15 @@
+GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
+backend,backend.dto,GameStateResponse.CardInfo,0,20,0,0,0,6,0,1,0,1
+backend,backend.dto,GameStateResponse.PlayerInfo,0,30,0,0,0,11,0,1,0,1
+backend,backend.dto,StartGameRequest,0,3,0,0,0,1,0,1,0,1
+backend,backend.dto,GameStateResponse,8,145,3,5,0,31,3,3,0,2
+backend,backend.exceptions,GlobalExceptionHandler,17,11,0,0,4,3,2,2,2,2
+backend,backend.domain,PlayerSession,2,206,1,25,1,57,1,21,0,8
+backend,backend.domain,GameSession,425,432,71,52,85,101,51,31,2,18
+backend,backend.domain,Card,10,69,3,11,4,19,4,13,1,7
+backend,backend.domain,Card.CardType,0,39,0,0,0,7,0,1,0,1
+backend,backend.domain,Deck,0,158,0,6,0,29,0,10,0,7
+backend,backend.domain,GameSession.Status,0,27,0,0,0,1,0,1,0,1
+backend,backend.services,GameService,94,264,6,12,19,49,9,16,4,12
+backend,backend,BackendApplication,5,3,0,0,2,1,1,1,1,1
+backend,backend.controllers,GameController,14,32,0,0,2,7,2,5,2,5

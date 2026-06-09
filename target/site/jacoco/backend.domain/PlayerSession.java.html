@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PlayerSession.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">backend</a> &gt; <a href="index.source.html" class="el_package">backend.domain</a> &gt; <span class="el_source">PlayerSession.java</span></div><h1>PlayerSession.java</h1><pre class="source lang-java linenums">package backend.domain;
+
+import lombok.Getter;
+import lombok.Setter;
+
+import java.util.ArrayList;
+import java.util.List;
+
+@Getter
+public class PlayerSession {
+
+    private final String name;
+    private final List&lt;Card&gt; hand;        // All cards in player's zone
+    @Setter private boolean stood;        // Planted or frozen
+    @Setter private boolean busted;
+    private boolean hasSecondChance;
+    private boolean hasMultiplier;
+    private int adderBonus;               // Sum of all +X adder cards
+
+<span class="fc" id="L20">    public PlayerSession(String name) {</span>
+<span class="fc" id="L21">        this.name = name;</span>
+<span class="fc" id="L22">        this.hand = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L23">        this.stood = false;</span>
+<span class="fc" id="L24">        this.busted = false;</span>
+<span class="fc" id="L25">        this.hasSecondChance = false;</span>
+<span class="fc" id="L26">        this.hasMultiplier = false;</span>
+<span class="fc" id="L27">        this.adderBonus = 0;</span>
+<span class="fc" id="L28">    }</span>
+
+<span class="fc bfc" id="L30" title="All 4 branches covered.">    public boolean isActive() { return !stood &amp;&amp; !busted; }</span>
+
+    /**
+     * Adds a numeric card. Returns true if it caused a bust.
+     * Second Chance absorbs the first duplicate if available.
+     */
+    public boolean addNumericCard(Card card) {
+<span class="fc" id="L37">        boolean isDuplicate = hand.stream()</span>
+<span class="fc" id="L38">                .filter(Card::isNumeric)</span>
+<span class="fc bfc" id="L39" title="All 2 branches covered.">                .anyMatch(c -&gt; c.getValue() == card.getValue());</span>
+
+<span class="fc" id="L41">        hand.add(card);</span>
+
+<span class="fc bfc" id="L43" title="All 2 branches covered.">        if (isDuplicate) {</span>
+<span class="fc bfc" id="L44" title="All 2 branches covered.">            if (hasSecondChance) {</span>
+                // Use Second Chance: discard duplicate + second chance card
+<span class="fc" id="L46">                hand.remove(hand.size() - 1); // remove the duplicate just added</span>
+<span class="fc" id="L47">                hasSecondChance = false;</span>
+<span class="fc" id="L48">                return false; // survived</span>
+            }
+<span class="fc" id="L50">            this.busted = true;</span>
+<span class="fc" id="L51">            return true;</span>
+        }
+<span class="fc" id="L53">        return false;</span>
+    }
+
+    /**
+     * Apply a self-applicable special card (SECOND_CHANCE, MULTIPLIER, ADDER).
+     * Returns true if the card was kept, false if it needs to be transferred (2nd Second Chance).
+     */
+    public boolean applyKeepableCard(Card card) {
+<span class="pc bpc" id="L61" title="1 of 4 branches missed.">        switch (card.getType()) {</span>
+            case SECOND_CHANCE -&gt; {
+<span class="fc bfc" id="L63" title="All 2 branches covered.">                if (!hasSecondChance) {</span>
+<span class="fc" id="L64">                    hasSecondChance = true;</span>
+<span class="fc" id="L65">                    hand.add(card);</span>
+<span class="fc" id="L66">                    return true;</span>
+                }
+<span class="fc" id="L68">                return false; // must transfer to another player</span>
+            }
+            case MULTIPLIER -&gt; {
+<span class="fc" id="L71">                hasMultiplier = true;</span>
+<span class="fc" id="L72">                hand.add(card);</span>
+<span class="fc" id="L73">                return true;</span>
+            }
+            case ADDER -&gt; {
+<span class="fc" id="L76">                adderBonus += card.getValue();</span>
+<span class="fc" id="L77">                hand.add(card);</span>
+<span class="fc" id="L78">                return true;</span>
+            }
+<span class="nc" id="L80">            default -&gt; { return false; }</span>
+        }
+    }
+
+    /**
+     * Score calculation — strict order per rules:
+     * 1. Sum numeric cards
+     * 2. Apply x2 multiplier
+     * 3. Add Flip7 bonus (+15) and adder bonuses
+     */
+    public int getRoundScore() {
+<span class="fc bfc" id="L91" title="All 2 branches covered.">        if (busted) return 0;</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">        if (!stood) return 0;</span>
+
+        // Step 1: sum numeric cards
+<span class="fc" id="L95">        int score = hand.stream()</span>
+<span class="fc" id="L96">                .filter(Card::isNumeric)</span>
+<span class="fc" id="L97">                .mapToInt(Card::getValue)</span>
+<span class="fc" id="L98">                .sum();</span>
+
+        // Step 2: x2 multiplier
+<span class="fc bfc" id="L101" title="All 2 branches covered.">        if (hasMultiplier) score *= 2;</span>
+
+        // Step 3: Flip7 bonus + adders
+<span class="fc bfc" id="L104" title="All 2 branches covered.">        if (hasFlip7()) score += 15;</span>
+<span class="fc" id="L105">        score += adderBonus;</span>
+
+<span class="fc" id="L107">        return Math.max(0, score);</span>
+    }
+
+    public boolean hasFlip7() {
+<span class="fc" id="L111">        long unique = hand.stream()</span>
+<span class="fc" id="L112">                .filter(Card::isNumeric)</span>
+<span class="fc" id="L113">                .mapToInt(Card::getValue)</span>
+<span class="fc" id="L114">                .distinct()</span>
+<span class="fc" id="L115">                .count();</span>
+<span class="fc bfc" id="L116" title="All 2 branches covered.">        return unique &gt;= 7;</span>
+    }
+
+    public void reset() {
+<span class="fc" id="L120">        hand.clear();</span>
+<span class="fc" id="L121">        stood = false;</span>
+<span class="fc" id="L122">        busted = false;</span>
+<span class="fc" id="L123">        hasSecondChance = false;</span>
+<span class="fc" id="L124">        hasMultiplier = false;</span>
+<span class="fc" id="L125">        adderBonus = 0;</span>
+<span class="fc" id="L126">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

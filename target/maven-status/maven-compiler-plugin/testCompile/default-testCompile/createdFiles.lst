@@ -1,0 +1,4 @@
+backend\DeckTest.class
+backend\GameControllerIntegrationTest.class
+backend\GameSessionTest.class
+backend\PlayerSessionTest.class
